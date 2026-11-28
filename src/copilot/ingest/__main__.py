@@ -12,7 +12,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
-from copilot.ingest.chunk import chunk_markdown
+from copilot.ingest.chunk import MAX_CHARS, chunk_markdown
 from copilot.ingest.clean import clean_html
 from copilot.ingest.fetch import RAW_DIR, fetch_all, raw_paths, url_id
 from copilot.ingest.sources import DEFAULT_SOURCES_FILE, load_sources
@@ -53,7 +53,7 @@ def cmd_process(args: argparse.Namespace) -> None:
             if page is None:
                 report.append((source.url, "no content extracted", 0))
                 continue
-            chunks = chunk_markdown(page.markdown)
+            chunks = chunk_markdown(page.markdown, args.max_chars)
             for chunk in chunks:
                 record = {
                     "id": f"{url_id(source.url)}-{chunk.position:03d}",
@@ -114,6 +114,12 @@ def main() -> None:
     fetch.set_defaults(func=cmd_fetch)
 
     process = sub.add_parser("process", help="clean and chunk downloaded pages")
+    process.add_argument(
+        "--max-chars",
+        type=int,
+        default=MAX_CHARS,
+        help=f"longest passage in characters (default {MAX_CHARS})",
+    )
     process.set_defaults(func=cmd_process)
 
     load = sub.add_parser("load", help="embed chunks and store them in Postgres")
