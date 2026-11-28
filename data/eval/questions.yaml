@@ -8,6 +8,9 @@
 #   expected_urls:  sources that contain the answer (any one of them counts). Must be in sources.yaml.
 #   must_include:   key facts the answer must mention. Alternatives with |, e.g. "14 days|two weeks"
 #                   Keep facts short and specific: a number, a document name, a yes/no word.
+#   evidence:       optional: words copied from the passage that holds the answer (alternatives with |).
+#                   Checks the search found that *passage*, not just the right page.
+#                   `--check` verifies each phrase really occurs in an expected page.
 #   should_refuse:  true for questions the sources cannot answer (then no urls/facts)
 #   notes:          optional: why this question is interesting
 #
@@ -28,6 +31,8 @@ questions:
       - https://service.berlin.de/dienstleistung/120686/
     must_include:
       - 14 days|two weeks|2 weeks
+    evidence:
+      - "within 14 days of moving in|innerhalb von 14 Tagen nach Ihrem Einzug|innerhalb von zwei Wochen nach dem Einzug"
     notes: First real test (Nov 25) - answered correctly with TU Berlin citation.
 
   - id: anm-02
@@ -39,6 +44,8 @@ questions:
       - https://service.berlin.de/dienstleistung/120686/
     must_include:
       - free|no fee|no cost|no charge
+    evidence:
+      - "free of charge"
 
   - id: anm-03
     question: What is the Wohnungsgeberbestätigung and who gives it to me?
@@ -50,6 +57,8 @@ questions:
       - https://service.berlin.de/dienstleistung/120686/
     must_include:
       - landlord|Vermieter
+    evidence:
+      - "is a document from your landlord|Confirmation of moving in from your landlord"
 
   - id: anm-04
     question: Innerhalb welcher Frist muss ich mich nach dem Einzug anmelden?
@@ -61,6 +70,8 @@ questions:
       - https://willkommenszentrum.berlin.de/en/housing/registration-residence
     must_include:
       - zwei Wochen|14 Tage|14 Tagen
+    evidence:
+      - "innerhalb von 14 Tagen nach Ihrem Einzug|innerhalb von zwei Wochen nach dem Einzug"
     notes: German question; the law (BMG 17) says "innerhalb von zwei Wochen".
 
   - id: anm-05
@@ -71,6 +82,8 @@ questions:
       - https://www.auslandsamt.tu-berlin.de/international_office/betreuung_internationaler_austauschstudierender/nach_der_anreise/anmeldung/parameter/en/
     must_include:
       - three months|3 months
+    evidence:
+      - "during the first three months"
     notes: Tricky - sources disagree (14 days vs 3 months from abroad). See eval_notes.md.
 
   # --- Renting -----------------------------------------------------------------------------
@@ -83,6 +96,8 @@ questions:
       - https://www.berlin.de/sen/wohnen/wissen-fuer-mieter/berliner-mietratgeber/mietvertraege-und-kaution/
     must_include:
       - three|3
+    evidence:
+      - "drei Nettokaltmieten|das Dreifache der"
     notes: First real test (Nov 25) - correct, cited BGB 551.
 
   - id: rent-02
@@ -94,6 +109,8 @@ questions:
       - https://www.berlin.de/sen/wohnen/wissen-fuer-mieter/berliner-mietratgeber/mietvertraege-und-kaution/
     must_include:
       - drei|3|dreifache
+    evidence:
+      - "drei Nettokaltmieten|das Dreifache der"
 
   # --- Banking -----------------------------------------------------------------------------
   - id: bank-01
@@ -104,6 +121,8 @@ questions:
       - https://www.auswaertiges-amt.de/en/sperrkonto/388600
     must_include:
       - blocked account|Sperrkonto
+    evidence:
+      - "A blocked account is one way"
 
   - id: bank-02
     question: Does a bank have to give me a basic account if I just arrived in Germany?
@@ -114,6 +133,8 @@ questions:
       - https://www.bafin.de/DE/Verbraucher/Bank/Produkte/Basiskonto/basiskonto_node.html
     must_include:
       - basic account|Basiskonto
+    evidence:
+      - "rechtlichen Anspruch auf ein Zahlungskonto"
 
   # --- Health insurance --------------------------------------------------------------------
   - id: health-01
@@ -128,6 +149,8 @@ questions:
       - https://www.htw-berlin.de/en/studies/study-organisation/re-registration/health-insurance
     must_include:
       - health insurance|insured|Krankenversicherung|versichert
+    evidence:
+      - "every person must have health insurance|required to have health insurance"
     notes: Nov 25 run answered this English question in German (fixed by stating the answer language).
 
   # --- Residence permit --------------------------------------------------------------------
@@ -143,6 +166,8 @@ questions:
       - https://home-affairs.ec.europa.eu/policies/migration-and-asylum/eu-immigration-portal/student-germany_en
     must_include:
       - Immigration Office|Landesamt|LEA|Einwanderung|Ausländerbehörde|Foreigners Authority
+    evidence:
+      - "Landesamt für Einwanderung (LEA)"
     notes: >
       Test widened on Nov 25: the answer "Foreigners Authority (Ausländerbehörde)" citing HTW and
       the EU portal was correct, just less specific than naming Berlin's LEA.
@@ -178,6 +203,8 @@ questions:
       - https://www.gesetze-im-internet.de/bmg/__27.html
     must_include:
       - 3 months|three months|six months|6 months
+    evidence:
+      - "less than 3 months"
     notes: Tricky - depends on whether the student still has a registered residence in Germany or comes from abroad (BMG 27 exceptions).
 
   - id: anm-07
@@ -190,6 +217,8 @@ questions:
       - https://service.berlin.de/dienstleistung/120686/
     must_include:
       - fine|Bußgeld|appointment|Termin
+    evidence:
+      - "you may receive a fine"
     notes: Tricky - legally a fine is possible, though Berlin usually waives it if you booked an appointment early.
 
   - id: anm-08
@@ -212,6 +241,8 @@ questions:
       - https://willkommenszentrum.berlin.de/en/housing/registration-residence
     must_include:
       - Wohnungsgeberbestätigung|Personalausweis|Reisepass|Anmeldeformular
+    evidence:
+      - "Einzugsbestätigung des Wohnungsgebers"
 
   - id: anm-10
     question: Do I get my tax ID automatically after doing the Anmeldung, or do I have to apply for it separately?
@@ -222,6 +253,8 @@ questions:
       - https://www.berlin.de/en/life/new-in-berlin/744279-8206946-moving-to-berlin-registration-offices.en.html
     must_include:
       - automatic|automatically|post|mail|Steuer-ID|tax identification number
+    evidence:
+      - "Steuer-Identifikationsnummer (Steuer-ID)"
 
   - id: anm-11
     question: Can someone else go to the Bürgeramt to register my address for me if I have a lecture?
@@ -232,6 +265,8 @@ questions:
       - https://willkommenszentrum.berlin.de/en/housing/registration-residence
     must_include:
       - power of attorney|Vollmacht|yes|ja
+    evidence:
+      - "schriftliche Vollmacht|der anderen Person eine Vollmacht"
 
   - id: anm-12
     question: Do I need to deregister (Abmeldung) when I finish my exchange semester and leave Germany?
@@ -243,6 +278,8 @@ questions:
       - https://willkommenszentrum.berlin.de/en/housing/registration-residence
     must_include:
       - yes|ja|Abmeldung|deregister
+    evidence:
+      - "If you move abroad, you must deregister|deregister at the Bürgeramt before departure"
 
   - id: anm-13
     question: Ich ziehe innerhalb von Berlin in eine andere WG um. Muss ich mich wieder neu anmelden?
@@ -253,6 +290,8 @@ questions:
       - https://www.gesetze-im-internet.de/bmg/__17.html
     must_include:
       - ja|14 Tage|zwei Wochen|ummelden
+    evidence:
+      - "innerhalb von 14 Tagen nach Ihrem Einzug|innerhalb von zwei Wochen nach dem Einzug"
 
   - id: anm-14
     question: Is the rental contract (Mietvertrag) enough to register my address if my landlord refuses to fill out the Wohnungsgeberbestätigung?
@@ -263,6 +302,8 @@ questions:
       - https://service.berlin.de/dienstleistung/120686/
     must_include:
       - no|not enough|nicht|required|Pflicht
+    evidence:
+      - "ersetzt nicht die Wohnungsgeberbestätigung"
 
   - id: anm-15
     question: Can I book an Anmeldung appointment at any Bürgeramt in Berlin, or only the one in my district?
@@ -284,6 +325,8 @@ questions:
       - https://www.berlin.de/sen/wohnen/wissen-fuer-mieter/berliner-mietratgeber/mietvertraege-und-kaution/
     must_include:
       - three|3|installments|Teilzahlungen|Ratenzahlung
+    evidence:
+      - "drei gleichen monatlichen Teilzahlungen|in drei gleichen Raten"
 
   - id: rent-04
     question: What is the difference between Kaltmiete and Warmmiete?
@@ -295,6 +338,8 @@ questions:
       - https://www.berlin.de/sen/wohnen/wissen-fuer-mieter/berliner-mietratgeber/mietvertraege-und-kaution/
     must_include:
       - utilities|heating|Nebenkosten|Betriebskosten
+    evidence:
+      - "Nettokaltmiete (Grundmiete)"
 
   - id: rent-05
     question: My landlord says I have to pay a 500 euro broker fee (Provision) to sign the contract. Is that legal?
@@ -315,6 +360,8 @@ questions:
       - https://www.berlin.de/sen/wohnen/wissen-fuer-mieter/berliner-mietratgeber/mietvertraege-und-kaution/
     must_include:
       - drei Monate|3 Monate|drei Monaten
+    evidence:
+      - "fast drei Monate"
 
   - id: rent-07
     question: What is a Schufa credit check and how am I supposed to have one if I just arrived in Germany?
@@ -325,6 +372,8 @@ questions:
       - https://www.berlin.de/sen/wohnen/wissen-fuer-mieter/berliner-mietratgeber/mietvertraege-und-kaution/
     must_include:
       - credit|Bonität|Schufa
+    evidence:
+      - "bei der Schufa eine sogenannte Selbstauskunft"
 
   - id: rent-08
     question: Can I sublet my dorm room or apartment while I go home for the summer break?
@@ -335,6 +384,8 @@ questions:
       - https://www.berlin.de/sen/wohnen/wissen-fuer-mieter/berliner-mietratgeber/mietvertraege-und-kaution/
     must_include:
       - permission|Erlaubnis|landlord|Vermieter|Untervermietung
+    evidence:
+      - "Erlaubnis zur Untervermietung"
 
   - id: rent-09
     question: How soon after moving out does my landlord have to give back my Kaution?
@@ -345,6 +396,8 @@ questions:
       - https://www.berlin.de/sen/wohnen/wissen-fuer-mieter/berliner-mietratgeber/mietvertraege-und-kaution/
     must_include:
       - months|Monate|Nebenkosten|operating costs
+    evidence:
+      - "drei bis sechs Monate"
 
   - id: rent-10
     question: Muss ich beim Auszug die Wohnung streichen, wenn im Mietvertrag eine Klausel zu Schönheitsreparaturen steht?
@@ -355,6 +408,8 @@ questions:
       - https://www.berlin.de/sen/wohnen/wissen-fuer-mieter/berliner-mietratgeber/mietvertraege-und-kaution/
     must_include:
       - Schönheitsreparaturen|unwirksam|renoviert|unrenoviert
+    evidence:
+      - "unrenovierte oder zumindest renovierungsbedürftige Wohnung"
     notes: Tricky - depends on whether the apartment was handed over renovated or unrenovated and whether clauses are rigid.
 
   - id: rent-11
@@ -377,6 +432,8 @@ questions:
       - https://www.berlin.de/sen/wohnen/wissen-fuer-mieter/berliner-mietratgeber/mietvertraege-und-kaution/
     must_include:
       - handover|defects|Mängel|deposit|Kaution
+    evidence:
+      - "Übergabeprotokoll erstellt|ein Protokoll und Fotos anfertigen"
 
   # --- Banking -----------------------------------------------------------------------------
   - id: bank-03
@@ -389,6 +446,8 @@ questions:
       - https://www.auswaertiges-amt.de/en/sperrkonto/388600
     must_include:
       - 11,904|992|euro|EUR
+    evidence:
+      - "992,00 Euro|992.00 euros"
 
   - id: bank-04
     question: Can I withdraw all the money from my blocked account at once after I arrive in Berlin?
@@ -398,6 +457,8 @@ questions:
       - https://www.auswaertiges-amt.de/en/sperrkonto/388600
     must_include:
       - no|monthly|992|limit
+    evidence:
+      - "can be withdrawn every month"
 
   - id: bank-05
     question: Do I need a regular German current account (Girokonto) in addition to my Sperrkonto?
@@ -418,6 +479,8 @@ questions:
       - https://www.bafin.de/DE/Verbraucher/Bank/Produkte/Basiskonto/basiskonto_node.html
     must_include:
       - no|cannot|nicht|postal address|Postanschrift|legal residence
+    evidence:
+      - "ohne festen Wohnsitz"
 
   - id: bank-07
     question: Was passiert mit dem Restgeld auf meinem Sperrkonto, wenn ich mein Studium abbreche und Deutschland verlasse?
@@ -427,6 +490,8 @@ questions:
       - https://www.auswaertiges-amt.de/en/sperrkonto/388600
     must_include:
       - Sperrfreigabe|Auslandsvertretung|Ausländerbehörde|Abmeldung|Botschaft|embassy
+    evidence:
+      - "the blocking notice has to be lifted"
 
   - id: bank-08
     question: What is the difference between a Girocard (EC-Karte) and a debit Visa or Mastercard in Germany?
@@ -446,6 +511,8 @@ questions:
       - https://www.berlin.de/einwanderung/en/residence/study/
     must_include:
       - scholarship|Stipendium|Verpflichtungserklärung|declaration of commitment|income
+    evidence:
+      - "other ways for students and language students to provide proof"
 
   - id: bank-10
     question: Wie lange dauert es, bis eine Bank meinen Antrag auf ein Basiskonto bearbeiten muss?
@@ -456,6 +523,8 @@ questions:
       - https://www.verbraucherzentrale.de/wissen/geld-versicherungen/sparen-und-anlegen/das-recht-auf-ein-basiskonto-fuer-neu-in-deutschland-angekommene-12224
     must_include:
       - 10 Geschäftstage|zehn Geschäftstage|10 business days
+    evidence:
+      - "zehn Geschäftstage"
 
   # --- Health insurance --------------------------------------------------------------------
   - id: health-02
@@ -468,6 +537,8 @@ questions:
       - https://www.international.hu-berlin.de/en/studierende/welcomecentre/health-insurance
     must_include:
       - no|EHIC|exemption|Befreiung
+    evidence:
+      - "applies to students from the EU"
 
   - id: health-03
     question: What happens to my student health insurance rate once I turn 30 years old?
@@ -478,6 +549,8 @@ questions:
       - https://gesund.bund.de/en/krankenversicherung-studierende
     must_include:
       - 30|ends|higher|voluntary|freiwillig
+    evidence:
+      - "From the age of 30|in the semester that they turn 30"
 
   - id: health-04
     question: If I choose private health insurance at the start of my studies, can I switch to public insurance later?
@@ -488,6 +561,8 @@ questions:
       - https://gesund.bund.de/en/krankenversicherung-studierende
     must_include:
       - no|cannot|nicht|entire duration|gesamte Studium
+    evidence:
+      - "cannot be revoked"
 
   - id: health-05
     question: Wie erfährt meine Universität, dass ich krankenversichert bin? Muss ich einen Papierbescheid abgeben?
@@ -508,6 +583,8 @@ questions:
       - https://gesund.bund.de/en/krankenversicherung-studierende
     must_include:
       - no|not eligible|private|voluntary|freiwillig
+    evidence:
+      - "does not apply during a preparatory language course"
     notes: Tricky - Studienkolleg and language course students usually cannot join statutory student tariff (KVdS) until matriculated in a degree program.
 
   - id: health-07
@@ -519,6 +596,8 @@ questions:
       - https://www.daad.de/en/studying-in-germany/living-in-germany/health-insurance/
     must_include:
       - 20 hours|20 Stunden|yes|ja
+    evidence:
+      - "20 hours per week"
     notes: Tricky - depends on working <= 20 hours/week during lecture periods.
 
   - id: health-08
@@ -531,6 +610,8 @@ questions:
       - https://www.international.hu-berlin.de/en/studierende/welcomecentre/health-insurance
     must_include:
       - no|not accepted|nicht|visa|enrolment|Immatrikulation
+    evidence:
+      - "is not sufficient and will not be accepted"
 
   - id: health-09
     question: Wann kann ich mich über meine Eltern in der Familienversicherung kostenlos mitversichern lassen?
@@ -540,6 +621,8 @@ questions:
       - https://gesund.bund.de/krankenversicherung-studierende
     must_include:
       - 25|Familienversicherung|Einkommensgrenze|income
+    evidence:
+      - "Familienversicherung ist während des Studiums über die Eltern möglich"
 
   - id: health-10
     question: What is the electronic student notification procedure (M10) for health insurance?
@@ -562,6 +645,8 @@ questions:
       - https://www.htw-berlin.de/en/international/pathways-to-htw-berlin/international-degree-seeking-students/visa-/-residence-permit
     must_include:
       - 140|280|full days|half days|20 hours
+    evidence:
+      - "140 full working days"
 
   - id: res-03
     question: My national entry visa expires in two weeks, and my LEA appointment isn't for three months. Will I be here illegally?
@@ -584,6 +669,8 @@ questions:
       - https://service.berlin.de/dienstleistung/305244/
     must_include:
       - yes|90 days|without a visa|visumfrei
+    evidence:
+      - "can enter Germany without a visa|South Korea or the USA"
 
   - id: res-05
     question: Wie hoch ist die Gebühr für die erstmalige Erteilung einer Aufenthaltserlaubnis zum Studium?
@@ -594,6 +681,8 @@ questions:
       - https://www.berlin.de/einwanderung/en/residence/study/
     must_include:
       - 100|Euro|EUR
+    evidence:
+      - "100,00 Euro: bei erstmaliger Ausstellung"
 
   - id: res-06
     question: What happens to my student residence permit if I want to switch my major or change universities?
@@ -605,6 +694,8 @@ questions:
       - https://www.htw-berlin.de/en/international/pathways-to-htw-berlin/international-degree-seeking-students/visa-/-residence-permit
     must_include:
       - notify|permission|LEA|Ausländerbehörde|change of purpose|Zweckwechsel
+    evidence:
+      - "After 18 months of studies, you can change|inform the foreigners authority of any changes"
     notes: Tricky - changing subjects within the first 3 semesters is usually fine, but changing degree programs or universities requires informing/approval from LEA.
 
   - id: res-07
@@ -616,6 +707,8 @@ questions:
       - https://www.htw-berlin.de/en/international/pathways-to-htw-berlin/international-degree-seeking-students/visa-/-residence-permit
     must_include:
       - permission|approval|Erlaubnis|self-employed|selbstständig
+    evidence:
+      - "be self-employed"
 
   - id: res-08
     question: How long can I stay in Germany to look for a job after I graduate from my Master's degree?
@@ -626,6 +719,8 @@ questions:
       - https://www.berlin.de/einwanderung/en/residence/study/
     must_include:
       - 18 months|18 Monate|one and a half years|1.5 years
+    evidence:
+      - "maximum of 18 months"
 
   - id: res-09
     question: Welche Unterlagen brauche ich für die Verlängerung meiner Aufenthaltserlaubnis zum Studium?
@@ -636,6 +731,8 @@ questions:
       - https://www.berlin.de/einwanderung/en/residence/study/
     must_include:
       - Immatrikulationsbescheinigung|Finanzierungsnachweis|Krankenversicherung|Pass
+    evidence:
+      - "Immatrikulationsbescheinigung oder Zulassung zum Studium"
 
   - id: res-10
     question: Do I need to show proof of German language skills if my Master's program in Berlin is taught 100% in English?
@@ -657,6 +754,8 @@ questions:
       - https://www.berlin.de/en/life/new-in-berlin/744279-8206946-moving-to-berlin-registration-offices.en.html
     must_include:
       - Rundfunkbeitrag|broadcasting fee|18.36|household|Wohnung
+    evidence:
+      - "current fee is 18.36 euros per month"
 
   - id: other-02
     question: I live in a 4-person WG. Do all four of us have to pay the 18.36 euro broadcasting fee separately?
@@ -666,6 +765,8 @@ questions:
       - https://www.rundfunkbeitrag.de/welcome/englisch/index_ger.html # verify against sources.yaml
     must_include:
       - no|once|one|per household|pro Wohnung
+    evidence:
+      - "only one person pays the fee"
 
   - id: other-03
     question: What is the Semesterticket and how does it work with the Deutschlandticket in Berlin?

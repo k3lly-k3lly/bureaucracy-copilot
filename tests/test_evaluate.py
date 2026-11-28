@@ -12,6 +12,7 @@ from copilot.evaluate import (
     DailyLimitReached,
     Question,
     call_with_patience,
+    check_evidence_exists,
     check_minimums,
     last_run_failures,
     load_ci_config,
@@ -300,6 +301,7 @@ def test_rates_are_fractions():
     out = rates([good, refused])
     assert out == {
         "retrieval_hit": 1.0,
+        "evidence_hit": None,  # no question in this run has evidence phrases
         "answered": 0.5,
         "answer_correct": 0.5,
         "correct_refusals": None,  # no refusal questions in this run
@@ -369,3 +371,60 @@ def test_ci_without_key_still_fails_on_bad_retrieval(monkeypatch):
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     wrong_page = lambda q: [passage(URL_B)]  # noqa: E731
     assert not run_ci(CI_QUESTIONS, wrong_page, None, CI_CONFIG, "fake", sleep=no_sleep)
+
+
+# --- evidence: was the passage with the answer retrieved, not just the page? ------------------
+
+
+def text_passage(url: str, text: str) -> SearchResult:
+    return SearchResult(id=text, url=url, topic="renting", section="", text=text, similarity=0.6)
+
+
+def test_evidence_rank_finds_the_passage_not_just_the_page():
+    # Regression (rent-01): the right page was rank 1, but the deposit-limit passage was not
+    # among the 5, so the model honestly refused. Page-level hit@5 called that a success.
+    question = answerable(evidence=["drei Nettokaltmieten|three months' rent"])
+    results = [
+        text_passage(URL_A, "Abstandszahlungen beim Auszug ..."),
+        text_passage(URL_A, "Bei einem Vermieterwechsel ..."),
+    ]
+    out = score(question, results, None)
+    assert out.rank == 1  # the page was found...
+    assert out.evidence_checked and out.evidence_rank is None  # ...but not the passage
+
+    results.append(text_passage(URL_A, "Höchstens  drei\nNettokaltmieten als Kaution."))
+    assert score(question, results, None).evidence_rank == 3  # spacing/case don't matter
+
+
+def test_summary_reports_answer_passage_only_for_questions_with_evidence():
+    with_evidence = score(
+        answerable(id="a1", evidence=["14 days"]), [text_passage(URL_A, "Within 14 days.")], None
+    )
+    without = score(answerable(id="a2"), [text_passage(URL_A, "Within 14 days.")], None)
+    summary = summarize([with_evidence, without])
+    assert summary["Answer passage found@5"] == "100% (1/1)"
+    assert rates([with_evidence, without])["evidence_hit"] == 1.0
+
+
+def test_evidence_must_exist_in_an_expected_page():
+    chunks = [
+        {"url": URL_A, "text": "Die Kaution beträgt höchstens drei Nettokaltmieten."},
+        {"url": "https://other.example", "text": "Mention of Vollmacht on another page."},
+    ]
+    good = answerable(id="ok", evidence=["drei Nettokaltmieten"])
+    typo = answerable(id="typo", evidence=["drei Netokaltmieten"])
+    elsewhere = answerable(id="elsewhere", evidence=["Vollmacht"])  # not on an expected page
+    problems = check_evidence_exists([good, typo, elsewhere], chunks)
+    assert [p.split(":")[0] for p in problems] == ["typo", "elsewhere"]
+
+
+def test_refusal_questions_cannot_have_evidence():
+    q = Question(
+        id="r1",
+        question="Best bank?",
+        language="en",
+        topic="banking",
+        should_refuse=True,
+        evidence=["Basiskonto"],
+    )
+    assert any("needs no evidence" in p for p in validate_questions([q], set()))

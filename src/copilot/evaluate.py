@@ -49,6 +49,7 @@ from copilot.language import detect_language
 from copilot.search import SearchResult
 
 QUESTIONS_FILE = Path("data/eval/questions.yaml")
+CHUNKS_FILE = Path("data/processed/chunks.jsonl")
 SOURCES_FILE = Path("data/sources.yaml")
 REPORT_FILE = Path("data/eval/report.md")
 RUNS_DIR = Path("data/eval/runs")
@@ -68,6 +69,10 @@ class Question:
     should_refuse: bool = False
     expected_urls: list[str] = field(default_factory=list)
     must_include: list[str] = field(default_factory=list)  # "14 days|two weeks" = either is fine
+    # Words from the passage that holds the answer, e.g. "drei Nettokaltmieten". expected_urls
+    # only checks the right *page* was found; pages have many passages, and the model only
+    # sees the 5 it is given. evidence checks the right *passage* was among them.
+    evidence: list[str] = field(default_factory=list)
     notes: str = ""
 
 
@@ -96,6 +101,24 @@ def validate_questions(questions: list[Question], source_urls: set[str]) -> list
         for url in q.expected_urls:
             if url not in source_urls:
                 problems.append(f"{where} expected url is not in sources.yaml: {url}")
+        if q.should_refuse and q.evidence:
+            problems.append(f"{where} a should_refuse question needs no evidence")
+    return problems
+
+
+def check_evidence_exists(questions: list[Question], chunks: list[dict]) -> list[str]:
+    """Every evidence phrase must really occur in a passage of an expected page.
+
+    Catches typos and phrases copied from the website that the cleaner changed, which would
+    otherwise look like "search failed" forever.
+    """
+    problems = []
+    for q in questions:
+        if not q.evidence:
+            continue
+        texts = [c["text"] for c in chunks if c["url"] in q.expected_urls]
+        if evidence_rank(q.evidence, texts) is None:
+            problems.append(f"{q.id}: no passage of its expected_urls contains {q.evidence}")
     return problems
 
 
@@ -122,6 +145,20 @@ def missing_facts(text: str, must_include: list[str]) -> list[str]:
     ]
 
 
+def contains_any(text: str, options: str) -> bool:
+    """True if text contains one of the |-separated options (case and spacing ignored)."""
+    lowered = re.sub(r"\s+", " ", text).lower()
+    return any(re.sub(r"\s+", " ", o).strip().lower() in lowered for o in options.split("|"))
+
+
+def evidence_rank(evidence: list[str], passages: list[str]) -> int | None:
+    """1-based position of the first passage that contains any evidence phrase, or None."""
+    for position, text in enumerate(passages, start=1):
+        if any(contains_any(text, phrase) for phrase in evidence):
+            return position
+    return None
+
+
 def looks_like_language(text: str, language: str) -> bool:
     return detect_language(text) == language
 
@@ -133,6 +170,8 @@ class QuestionResult:
     should_refuse: bool
     retrieved_urls: list[str]
     rank: int | None = None
+    evidence_checked: bool = False  # the question has evidence phrases
+    evidence_rank: int | None = None
     answered: bool | None = None  # None = answers were not evaluated (retrieval-only run)
     answer: str = ""
     refusal_reason: str = ""
@@ -149,6 +188,9 @@ def score(q: Question, results: list[SearchResult], answer: Answer | None) -> Qu
     out = QuestionResult(q.id, q.question, q.should_refuse, retrieved)
     if not q.should_refuse:
         out.rank = retrieval_rank(q.expected_urls, retrieved)
+    if q.evidence:
+        out.evidence_checked = True
+        out.evidence_rank = evidence_rank(q.evidence, [r.text for r in results])
     if answer is None:
         return out
 
@@ -185,6 +227,10 @@ def summarize(results: list[QuestionResult]) -> dict[str, str]:
         f"Retrieval hit@{TOP_K}": percent(sum(r is not None for r in ranks), len(answerable)),
         "Retrieval MRR": f"{sum(1 / r for r in ranks if r) / len(ranks):.2f}" if ranks else "n/a",
     }
+    checked = [r for r in answerable if r.evidence_checked]
+    if checked:
+        found = sum(r.evidence_rank is not None for r in checked)
+        summary[f"Answer passage found@{TOP_K}"] = percent(found, len(checked))
     if any(r.answered is not None for r in results):
         answered = [r for r in answerable if r.answered]
         summary |= {
@@ -216,6 +262,8 @@ def rates(results: list[QuestionResult]) -> dict[str, float | None]:
         return part / whole if whole else None
 
     out = {"retrieval_hit": ratio(sum(r.rank is not None for r in answerable), len(answerable))}
+    checked = [r for r in answerable if r.evidence_checked]
+    out["evidence_hit"] = ratio(sum(r.evidence_rank is not None for r in checked), len(checked))
     if any(r.answered is not None for r in scored):
         out |= {
             "answered": ratio(sum(bool(r.answered) for r in answerable), len(answerable)),
@@ -243,6 +291,8 @@ def render_report(summary: dict[str, str], results: list[QuestionResult], model:
         problems = []
         if not r.should_refuse and r.rank is None:
             problems.append("expected source not retrieved")
+        elif r.evidence_checked and r.evidence_rank is None:
+            problems.append("right page, but not the passage with the answer")
         if r.error:
             problems.append(f"error: {r.error}")
         if r.passed is False:
@@ -464,6 +514,15 @@ def main() -> None:
     if problems:
         raise SystemExit("Problems in questions.yaml:\n  " + "\n  ".join(problems))
     print(f"questions.yaml is valid: {len(questions)} questions.")
+    if CHUNKS_FILE.exists():  # not on GitHub: processed data isn't committed
+        chunks = [json.loads(line) for line in CHUNKS_FILE.read_text("utf-8").splitlines()]
+        problems = check_evidence_exists(questions, chunks)
+        if problems:
+            raise SystemExit(
+                "Evidence not found in the processed pages:\n  " + "\n  ".join(problems)
+            )
+        with_evidence = sum(bool(q.evidence) for q in questions)
+        print(f"Evidence phrases found for all {with_evidence} questions that have them.")
     ci_config = load_ci_config(questions)  # also checked by --check, so typos show up early
     if args.check:
         print(f"{CI_FILE} is valid: {len(ci_config['answer_questions'])} answer questions.")
