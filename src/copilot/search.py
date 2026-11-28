@@ -10,15 +10,23 @@ Two ways of searching, each good at something different:
 hybrid_search() runs both and merges the two rankings with Reciprocal Rank Fusion (RRF).
 """
 
+import logging
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
+
+from copilot.language import detect_language
+
+log = logging.getLogger(__name__)
 
 RRF_K = 60  # standard constant: dampens the influence of exact rank positions
 CANDIDATES = 20  # how many results each method contributes before merging
-# Meaning-search counts double in the merge. Chosen with `python -m copilot.compare_search`
-# (Nov 28, 49 questions with evidence): the answer passage was in the top 5 for 76% of
-# questions, vs 73% with equal weights. Skipping common keywords did not help (69-71%).
-SEMANTIC_WEIGHT = 2.0
+# How much meaning-search counts in the merge, relative to keyword search. Measured with
+# `python -m copilot.compare_search` (Nov 28, 49 questions with evidence): equal weights and
+# meaning x2 both found the answer passage for 76%, so we keep the simpler equal weights.
+# Skipping common keywords and adding a German translation each moved it by at most 1-2
+# questions, so neither is switched on.
+SEMANTIC_WEIGHT = 1.0
 
 
 @dataclass
@@ -97,43 +105,79 @@ def keyword_query(conn, question: str, common_share: float | None = None) -> str
     return " | ".join(f"'{w}'" for w in words)
 
 
-HYBRID_SQL = """
-WITH
-query AS (
-    SELECT %(tsq)s::tsquery AS tsq
-),
-semantic AS (
-    SELECT id, row_number() OVER (ORDER BY embedding <=> %(emb)s::vector) AS rank,
-           %(semantic_weight)s::float8 AS weight
-    FROM chunks
-    WHERE %(topic)s::text IS NULL OR topic = %(topic)s
-    ORDER BY embedding <=> %(emb)s::vector
-    LIMIT %(candidates)s
-),
-keyword AS (
-    SELECT id, row_number() OVER (ORDER BY ts_rank_cd(search_tsv, query.tsq) DESC) AS rank,
-           1.0::float8 AS weight
-    FROM chunks, query
-    WHERE search_tsv @@ query.tsq
-      AND (%(topic)s::text IS NULL OR topic = %(topic)s)
-    ORDER BY ts_rank_cd(search_tsv, query.tsq) DESC
-    LIMIT %(candidates)s
-),
-fused AS (
-    -- Reciprocal Rank Fusion: each list adds weight / (k + rank). A chunk ranked well by
-    -- BOTH methods collects two contributions and rises to the top.
-    SELECT id, sum(weight / (%(k)s + rank)) AS score
-    FROM (SELECT * FROM semantic UNION ALL SELECT * FROM keyword) AS both_lists
-    GROUP BY id
-)
-SELECT c.id, c.url, c.topic, c.section, c.text,
-       1 - (c.embedding <=> %(emb)s::vector) AS similarity,
-       fused.score::float8 AS score
-FROM fused
-JOIN chunks AS c USING (id)
-ORDER BY fused.score DESC
-LIMIT %(limit)s
+SEMANTIC_SQL = """
+SELECT id FROM chunks
+WHERE %(topic)s::text IS NULL OR topic = %(topic)s
+ORDER BY embedding <=> %(emb)s::vector
+LIMIT %(candidates)s
 """
+
+KEYWORD_SQL = """
+SELECT id FROM chunks
+WHERE search_tsv @@ %(tsq)s::tsquery
+  AND (%(topic)s::text IS NULL OR topic = %(topic)s)
+ORDER BY ts_rank_cd(search_tsv, %(tsq)s::tsquery) DESC
+LIMIT %(candidates)s
+"""
+
+FETCH_SQL = """
+SELECT id, url, topic, section, text FROM chunks WHERE id = ANY(%(ids)s)
+"""
+
+SIMILARITY_SQL = """
+SELECT 1 - (embedding <=> %(emb)s::vector) FROM chunks WHERE id = %(id)s
+"""
+
+
+def reciprocal_rank_fusion(rankings: list[tuple[list[str], float]], k: int = RRF_K) -> dict:
+    """Merge ranked lists of ids: each list adds weight / (k + rank) to every id in it.
+
+    An id ranked well by SEVERAL lists collects several contributions and rises to the top.
+    """
+    scores: dict[str, float] = {}
+    for ids, weight in rankings:
+        for rank, id_ in enumerate(ids, start=1):
+            scores[id_] = scores.get(id_, 0.0) + weight / (k + rank)
+    return scores
+
+
+def hybrid_search_multi(
+    conn,
+    questions: list[str],
+    query_embeddings: list,
+    limit: int = 5,
+    topic: str | None = None,
+    *,
+    common_share: float | None = None,
+    semantic_weight: float = SEMANTIC_WEIGHT,
+) -> list[SearchResult]:
+    """Hybrid search for one question asked in several wordings (e.g. English + German).
+
+    Every wording gets its own meaning-search list; the keyword search uses the words of all
+    of them. All lists are merged with Reciprocal Rank Fusion.
+    """
+    params = {"topic": topic, "candidates": CANDIDATES}
+    rankings = []
+    for embedding in query_embeddings:
+        rows = conn.execute(SEMANTIC_SQL, {**params, "emb": embedding}).fetchall()
+        rankings.append(([r[0] for r in rows], semantic_weight))
+    words = " | ".join(q for q in (keyword_query(conn, x, common_share) for x in questions) if q)
+    if words:
+        rows = conn.execute(KEYWORD_SQL, {**params, "tsq": words}).fetchall()
+        rankings.append(([r[0] for r in rows], 1.0))
+
+    scores = reciprocal_rank_fusion(rankings)
+    best = sorted(scores, key=lambda id_: scores[id_], reverse=True)[:limit]
+    rows = {r[0]: r for r in conn.execute(FETCH_SQL, {"ids": best}).fetchall()}
+    results = []
+    for id_ in best:
+        # Similarity to the closest wording: the answer guardrail (MIN_SIMILARITY) uses it.
+        similarity = max(
+            conn.execute(SIMILARITY_SQL, {"emb": e, "id": id_}).fetchone()[0]
+            for e in query_embeddings
+        )
+        results.append(SearchResult(*rows[id_], similarity=similarity, score=scores[id_]))
+    return results
 
 
 def hybrid_search(
@@ -151,14 +195,37 @@ def hybrid_search(
     common_share and semantic_weight are tuning knobs, compared with
     `python -m copilot.compare_search`.
     """
-    params = {
-        "tsq": keyword_query(conn, question, common_share),
-        "semantic_weight": semantic_weight,
-        "emb": query_embedding,
-        "topic": topic,
-        "candidates": CANDIDATES,
-        "k": RRF_K,
-        "limit": limit,
-    }
-    rows = conn.execute(HYBRID_SQL, params).fetchall()
-    return [SearchResult(*row) for row in rows]
+    return hybrid_search_multi(
+        conn,
+        [question],
+        [query_embedding],
+        limit,
+        topic,
+        common_share=common_share,
+        semantic_weight=semantic_weight,
+    )
+
+
+def search_question(
+    conn,
+    question: str,
+    embed: Callable[[list[str]], list],
+    translate: Callable[[str], str] | None = None,
+    limit: int = 5,
+    topic: str | None = None,
+) -> list[SearchResult]:
+    """Search for a user's question; English questions are also searched in German.
+
+    If the translation fails (Groq busy, no key), we simply search with the original:
+    a translation helps the search but is never required for an answer.
+    """
+    wordings = [question]
+    if translate is not None and detect_language(question) == "en":
+        try:
+            german = translate(question).strip()
+        except Exception as exc:  # noqa: BLE001 - any failure: fall back to the original
+            log.warning("translation skipped: %s", exc)
+        else:
+            if german and german.lower() != question.lower():
+                wordings.append(german)
+    return hybrid_search_multi(conn, wordings, embed(wordings), limit, topic)
