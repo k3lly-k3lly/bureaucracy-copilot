@@ -24,7 +24,7 @@ from copilot.db import (  # noqa: E402
     stored_embedding_dim,
     upsert_chunks,
 )
-from copilot.search import hybrid_search, search  # noqa: E402
+from copilot.search import hybrid_search, keyword_query, query_words, search  # noqa: E402
 
 
 def one_hot(index: int, weight: float = 1.0) -> list[float]:
@@ -207,3 +207,39 @@ def test_rebuild_never_touches_chunks_in_another_schema(conn):
         conn.execute(f"DROP SCHEMA {fresh} CASCADE")
         conn.execute(f"DROP SCHEMA {other} CASCADE")
         conn.commit()
+
+
+# --- tuning knobs (compared with `python -m copilot.compare_search`) -------------------------
+
+
+def test_query_words_are_normalised_in_both_languages(conn):
+    words = query_words(conn, "Anmeldungen deposits")
+    assert "deposit" in words  # English stemming
+    assert "anmeld" in words  # German stemming
+
+
+def test_common_words_can_be_left_out_of_the_keyword_query(conn):
+    upsert_chunks(
+        conn,
+        [record(f"filler-{i}", "renting", f"Berlin rent note {i}.") for i in range(6)]
+        + [record("schufa-1", "renting", "A Schufa report shows your credit history.")],
+        [one_hot(1)] * 7,
+    )
+    # "berlin" is in 6 of 10 passages, "schufa" in 1.
+    assert "'berlin'" in keyword_query(conn, "Schufa Berlin")
+    rare_only = keyword_query(conn, "Schufa Berlin", common_share=0.3)
+    assert "'schufa'" in rare_only and "'berlin'" not in rare_only
+    # If every word is common, keep them rather than searching for nothing.
+    assert "'berlin'" in keyword_query(conn, "Berlin", common_share=0.3)
+
+
+def test_semantic_weight_shifts_the_ranking_towards_meaning(conn):
+    # "renting-1" is the only keyword match; "anmeldung-1" is the closest in meaning.
+    balanced = hybrid_search(conn, "deposit three months rent", one_hot(0), limit=3)
+    # RRF scores are close together (1/61 vs 1/63), so it takes a big weight to overturn
+    # a chunk that BOTH lists found.
+    meaning_first = hybrid_search(
+        conn, "deposit three months rent", one_hot(0), limit=3, semantic_weight=50.0
+    )
+    assert balanced[0].id == "renting-1"  # found by both lists, so it wins
+    assert meaning_first[0].id == "anmeldung-1"
