@@ -42,6 +42,9 @@ BOT_CHALLENGE_MARKERS = (
     "<title>just a moment...</title>",  # Cloudflare
     "please enable javascript and cookies to continue",
     "captcha-delivery.com",
+    "making sure you&#39;re not a bot",  # Anubis (seen on hu-berlin.de, Nov 2026)
+    "making sure you're not a bot",
+    'id="anubis_challenge"',
 )
 
 
@@ -98,7 +101,7 @@ class RobotsChecker:
 
 
 def is_bot_challenge(html: str) -> bool:
-    """Detect bot-protection pages (Radware, Cloudflare, captchas) served instead of content."""
+    """Detect bot-protection pages (Radware, Cloudflare, Anubis, captchas) served as content."""
     head = html[:20000].lower()
     return any(marker in head for marker in BOT_CHALLENGE_MARKERS)
 

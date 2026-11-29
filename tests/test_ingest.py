@@ -201,3 +201,12 @@ def test_http_errors_are_reported_not_raised(tmp_path):
     assert result.status == "error"
     assert "404" in result.error
     assert not raw_paths(SOURCE.url, tmp_path)[0].exists()
+
+
+def test_anubis_challenge_is_detected():
+    # Real case: hu-berlin.de answered "200 OK" with an Anubis proof-of-work page.
+    anubis = (
+        '<!doctype html><html lang="en"><head><title>Making sure you&#39;re not a bot!</title>'
+        '<script id="anubis_challenge" type="application/json">{}</script></head></html>'
+    )
+    assert is_bot_challenge(anubis)

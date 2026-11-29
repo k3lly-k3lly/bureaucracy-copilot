@@ -206,3 +206,53 @@ sources:
     topic: renting
     language: de
     note: Berliner MieterGemeinschaft - flat applications, Schufa
+
+  # --- Added Nov 29: sources for the 10 test questions the old sources couldn't answer ---
+  - url: https://www.gesetze-im-internet.de/bmg/__19.html
+    topic: anmeldung
+    language: de
+    note: Federal Registration Act 19 - who the Wohnungsgeber is and what the confirmation contains (anm-08)
+  - url: https://service.berlin.de/dienstleistung/326233/
+    topic: residence_permit
+    language: de
+    note: Berlin service portal - Fiktionsbescheinigung (res-03)
+  - url: https://www.berlin.de/einwanderung/termine/termin-vereinbaren/
+    topic: residence_permit
+    language: de
+    note: LEA appointments - permit counts as continuing until the booked appointment (res-03)
+  - url: https://www.berlin.de/einwanderung/en/services/appointments/
+    topic: residence_permit
+    language: en
+    note: LEA appointments (English) - residence title expires before the appointment (res-03)
+  - url: https://www.berlin.de/einwanderung/service/faq/
+    topic: residence_permit
+    language: de
+    note: LEA FAQ - language skills, blocked account, health insurance (res-10)
+  - url: https://www.udk-berlin.de/en/studium/alles-zu-bewerbung-und-studienverlauf/immatrikulation/translate-to-english-krankenversicherung
+    topic: health_insurance
+    language: en
+    note: UdK Berlin - electronic health insurance notification M10 (health-05, health-10). HU Berlin's page was tried first but serves an Anubis bot check
+  - url: https://www.fu-berlin.de/en/studium/bewerbung/immatrikulation/FAQ/fuer-alle/Krankenversicherung.html
+    topic: health_insurance
+    language: en
+    note: FU Berlin enrolment FAQ - M10 notification timing (health-05, health-10)
+  - url: https://bmgev.de/mietrecht/tipps/provision
+    topic: renting
+    language: de
+    note: Berliner MieterGemeinschaft - broker fee and Bestellerprinzip (rent-05)
+  - url: https://www.gesetze-im-internet.de/wovermg/__2.html
+    topic: renting
+    language: de
+    note: Housing Brokerage Act 2 - tenant pays the broker only if they hired them (rent-05)
+  - url: https://www.berlin.de/sen/wohnen/service/leitlinie-moeblierungszuschlaege-wohnraum/
+    topic: renting
+    language: de
+    note: Berlin Senate - furnished flats, furnishing surcharge and the Mietpreisbremse (rent-11)
+  - url: https://www.uni-stuttgart.de/en/study/international/banking/
+    topic: banking
+    language: en
+    note: University of Stuttgart - why you need a Girokonto next to the blocked account (bank-05)
+  - url: https://www.verbraucherzentrale-niedersachsen.de/wissen/geld-versicherungen/sparen-und-anlegen/girocard-debitkarte-kreditkarte-wo-liegen-die-unterschiede-120184
+    topic: banking
+    language: de
+    note: Consumer advice centre - Girocard vs debit card vs credit card (bank-08)

@@ -228,6 +228,7 @@ questions:
     expected_urls:
       - https://willkommenszentrum.berlin.de/en/glossary/landlords-confirmation-residence
       - https://service.berlin.de/dienstleistung/120686/
+      - https://www.gesetze-im-internet.de/bmg/__19.html
     must_include:
       - landlord|Vermieter|main tenant|Hauptmieter
     notes: Tricky - subtenant needs permission from the main landlord or signature from the main tenant acting as Wohnungsgeber.
@@ -312,6 +313,7 @@ questions:
     expected_urls:
       - https://service.berlin.de/dienstleistung/120686/
       - https://www.berlin.de/en/life/new-in-berlin/744279-8206946-moving-to-berlin-registration-offices.en.html
+      - https://willkommenszentrum.berlin.de/en/housing/registration-residence
     must_include:
       - any|all|jedes|district|Bezirk
 
@@ -347,6 +349,8 @@ questions:
     topic: renting
     expected_urls:
       - https://www.berlin.de/sen/wohnen/wissen-fuer-mieter/berliner-mietratgeber/mietvertraege-und-kaution/
+      - https://bmgev.de/mietrecht/tipps/provision
+      - https://www.gesetze-im-internet.de/wovermg/__2.html
     must_include:
       - Bestellerprinzip|no|nicht|landlord|Vermieter
     notes: Tricky - legal only if the student explicitly hired the broker themselves; otherwise the landlord pays.
@@ -419,6 +423,7 @@ questions:
     expected_urls:
       - https://www.berlin.de/sen/wohnen/wissen-fuer-mieter/berliner-mietratgeber/miete/
       - https://www.berlin.de/sen/wohnen/wissen-fuer-mieter/berliner-mietratgeber/mietvertraege-und-kaution/
+      - https://www.berlin.de/sen/wohnen/service/leitlinie-moeblierungszuschlaege-wohnraum/
     must_include:
       - rent brake|Mietpreisbremse|10%|10 percent
     notes: Tricky - applies to Berlin, with exceptions for new builds, first-time modernized flats, and certain temporary/dormitory arrangements.
@@ -467,6 +472,7 @@ questions:
     expected_urls:
       - https://www.auswaertiges-amt.de/en/sperrkonto/388600
       - https://www.verbraucherzentrale.de/wissen/geld-versicherungen/sparen-und-anlegen/das-recht-auf-ein-basiskonto-fuer-neu-in-deutschland-angekommene-12224
+      - https://www.uni-stuttgart.de/en/study/international/banking/
     must_include:
       - yes|Girokonto|current account|transfer
 
@@ -499,6 +505,7 @@ questions:
     topic: banking
     expected_urls:
       - https://www.verbraucherzentrale.de/wissen/geld-versicherungen/sparen-und-anlegen/das-recht-auf-ein-basiskonto-fuer-neu-in-deutschland-angekommene-12224
+      - https://www.verbraucherzentrale-niedersachsen.de/wissen/geld-versicherungen/sparen-und-anlegen/girocard-debitkarte-kreditkarte-wo-liegen-die-unterschiede-120184
     must_include:
       - Girocard|debit|cash|Bargeld
 
@@ -571,6 +578,8 @@ questions:
     expected_urls:
       - https://www.htw-berlin.de/en/studies/study-organisation/re-registration/health-insurance
       - https://gesund.bund.de/krankenversicherung-studierende
+      - https://www.udk-berlin.de/en/studium/alles-zu-bewerbung-und-studienverlauf/immatrikulation/translate-to-english-krankenversicherung
+      - https://www.fu-berlin.de/en/studium/bewerbung/immatrikulation/FAQ/fuer-alle/Krankenversicherung.html
     must_include:
       - digital|elektronisch|Krankenkasse|M10
 
@@ -631,6 +640,8 @@ questions:
     expected_urls:
       - https://www.htw-berlin.de/en/studies/study-organisation/re-registration/health-insurance
       - https://gesund.bund.de/en/krankenversicherung-studierende
+      - https://www.udk-berlin.de/en/studium/alles-zu-bewerbung-und-studienverlauf/immatrikulation/translate-to-english-krankenversicherung
+      - https://www.fu-berlin.de/en/studium/bewerbung/immatrikulation/FAQ/fuer-alle/Krankenversicherung.html
     must_include:
       - M10|digital|electronic|university|Hochschule
 
@@ -655,6 +666,9 @@ questions:
     expected_urls:
       - https://www.berlin.de/einwanderung/en/residence/study/
       - https://service.berlin.de/dienstleistung/305244/
+      - https://service.berlin.de/dienstleistung/326233/
+      - https://www.berlin.de/einwanderung/termine/termin-vereinbaren/
+      - https://www.berlin.de/einwanderung/en/services/appointments/
     must_include:
       - Fiktionsbescheinigung|fictitious|legal|valid|applied before
 
@@ -741,6 +755,7 @@ questions:
     expected_urls:
       - https://service.berlin.de/dienstleistung/305244/
       - https://www.berlin.de/einwanderung/en/residence/study/
+      - https://www.berlin.de/einwanderung/service/faq/
     must_include:
       - no|nicht|language of instruction|Unterrichtssprache|admission|Zulassung
 
