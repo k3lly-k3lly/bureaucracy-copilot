@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     # Translating a question is easy, so a small fast model will do. It has its own daily
     # budget, separate from the answer model's. Must exist: check `copilot.models`.
     translate_model: str = "openai/gpt-oss-20b"
+    # Folder with a smaller (8-bit) copy of the embedding model, made by copilot.quantize.
+    # Unset = the original model from fastembed's cache.
+    embedding_model_path: str | None = None
+    # Free key from https://jina.ai/embeddings. When set, the API embeds questions through
+    # Jina's API instead of loading the 1 GB model (needed on the free 512 MB server).
+    jina_api_key: str | None = None
     # Websites allowed to call the API from a browser (CORS): the local dev server and the
     # GitHub Pages site. Override with CORS_ORIGINS='["https://..."]' in .env if they change.
     cors_origins: list[str] = ["http://localhost:3000", "https://k3lly-k3lly.github.io"]

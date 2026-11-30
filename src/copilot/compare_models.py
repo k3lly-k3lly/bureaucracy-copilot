@@ -2,6 +2,7 @@
 
     uv run python -m copilot.compare_models                       # current model only
     uv run python -m copilot.compare_models jinaai/jina-embeddings-v2-base-de
+    uv run python -m copilot.compare_models models/jina-de-int8   # a local folder (quantize)
 
 For each model: embed every chunk in data/processed/chunks.jsonl and every answerable
 question in data/eval/questions.yaml, then check whether an expected source is among the
@@ -23,7 +24,7 @@ from pathlib import Path
 import numpy as np
 
 from copilot.embed import MODEL_NAME, text_for_embedding
-from copilot.evaluate import QUESTIONS_FILE, load_questions, retrieval_rank
+from copilot.evaluate import QUESTIONS_FILE, evidence_rank, load_questions, retrieval_rank
 
 CHUNKS_FILE = Path("data/processed/chunks.jsonl")
 TOP_K = 5
@@ -37,7 +38,10 @@ def normalize(vectors) -> np.ndarray:
 def evaluate_model(name: str, chunks: list[dict], questions, refusals) -> dict:
     from fastembed import TextEmbedding
 
-    model = TextEmbedding(name)
+    if Path(name).is_dir():  # a local copy of our model, e.g. the 8-bit one from quantize
+        model = TextEmbedding(MODEL_NAME, specific_model_path=name)
+    else:
+        model = TextEmbedding(name)
     # query_embed / passage_embed add the prefixes some models expect ("query: ...").
     passages = normalize(model.passage_embed([text_for_embedding(c) for c in chunks]))
     queries = normalize(model.query_embed([q.question for q in questions]))
@@ -48,15 +52,20 @@ def evaluate_model(name: str, chunks: list[dict], questions, refusals) -> dict:
 
     per_language: dict[str, list[int | None]] = {"en": [], "de": []}
     misses = []
+    passages_found = []  # for questions with evidence: was the answer passage in the top 5?
     for i, q in enumerate(questions):
         best = np.argsort(-similarity[i])[:TOP_K]
         rank = retrieval_rank(q.expected_urls, [chunks[j]["url"] for j in best])
         per_language[q.language].append(rank)
         if rank is None:
             misses.append(q.id)
+        if q.evidence:
+            texts = [chunks[j]["text"] for j in best]
+            passages_found.append(evidence_rank(q.evidence, texts) is not None)
     return {
         "per_language": per_language,
         "misses": misses,
+        "passages_found": passages_found,
         "best_answerable": best_answerable,
         "best_refusal": best_refusal,
     }
@@ -91,6 +100,9 @@ def main() -> None:
         print(f"  English: {summary_line(result['per_language']['en'])}")
         print(f"  German:  {summary_line(result['per_language']['de'])}")
         print(f"  missed:  {', '.join(result['misses']) or 'none'}")
+        found = result["passages_found"]
+        if found:
+            print(f"  answer passage in top {TOP_K}: {sum(found)}/{len(found)} questions")
         good, bad = result["best_answerable"], result["best_refusal"]
         print("  best-match similarity:")
         print(

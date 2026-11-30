@@ -99,6 +99,10 @@ def get_db() -> Iterator:
 
 
 def get_embedder() -> Callable[[list[str]], list[list[float]]]:
+    if settings.jina_api_key:  # on the server: no 1 GB model in memory
+        from copilot.embed import jina_embedder
+
+        return jina_embedder(settings.jina_api_key)
     from copilot.embed import embed_texts  # imported lazily: loading the model takes a moment
 
     return embed_texts
@@ -139,7 +143,10 @@ def ask(
     llm: Annotated[Llm, Depends(get_llm)],
 ) -> AskResponse:
     """Answer a question from the official sources, with citations - or refuse honestly."""
-    query_embedding = embed([request.question])[0]
+    try:
+        query_embedding = embed([request.question])[0]
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=503, detail="Search service unavailable") from exc
     results = hybrid_search(conn, request.question, query_embedding, limit=5, topic=request.topic)
     try:
         result = answer_question(request.question, results, llm)

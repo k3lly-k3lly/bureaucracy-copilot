@@ -11,3 +11,6 @@ data/processed/*
 !data/processed/chunks.jsonl
 data/eval/runs/
 .fastembed_cache/
+
+# Quantized model made by `python -m copilot.quantize` (large, rebuilt from the original)
+models/
